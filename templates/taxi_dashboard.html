@@ -236,15 +236,15 @@
             <hr>
 
             <div class="stat-row"><span>Trips today</span><strong>{{ taxi.trips_today }}</strong></div>
-            <div class="stat-row"><span>Collected</span><strong>R{{ taxi.collected }}</strong></div>
-            <div class="stat-row"><span>Target</span><strong>R{{ taxi.target }}</strong></div>
+            <div class="stat-row"><span>Collected</span><strong>{{ taxi.collected | rand }}</strong></div>
+            <div class="stat-row"><span>Target</span><strong>{{ taxi.target | rand }}</strong></div>
             <div class="stat-row"><span>Week Trips</span><strong>{{ taxi.week_trips }}</strong></div>
-            <div class="stat-row"><span>Week collected</span><strong>R{{ taxi.week_collected }}</strong></div>
+            <div class="stat-row"><span>Week collected</span><strong>{{ taxi.week_collected | rand }}</strong></div>
 
             {% if taxi.collected >= taxi.target %}
                 <div class="notice notice-ok">Target met</div>
             {% else %}
-                <div class="notice">R{{ taxi.collected|int }} of R{{ taxi.target|int }} so far today</div>
+                <div class="notice">{{ taxi.collected | rand }} of {{ taxi.target | rand }} so far today</div>
             {% endif %}
 
             {% if taxi.next_service_km is none %}
@@ -288,23 +288,23 @@
             <div class="fleet-stat">
                 <p class="label">Today</p>
                 <p class="value" id="total-trips">{{ taxis | sum(attribute='trips_today') | plural("trip") }}</p>
-                <p class="value small" id="total-collected">R{{ taxis | sum(attribute='collected') }}</p>
+                <p class="value small" id="total-collected">{{ taxis | sum(attribute='collected') | rand }}</p>
                 <a href="{{ url_for('reports.download_daily_report') }}">Download</a>
             </div>
             <div class="fleet-stat">
                 <p class="label">This Week</p>
                 <p class="value">{{ week_data.week_trips }} trips</p>
-                <p class="value small">R{{ week_data.week_collected }}</p>
+                <p class="value small">{{ week_data.week_collected | rand }}</p>
                 <a href="{{ url_for('reports.download_weekly_report') }}">Download</a>
             </div>
             <div class="fleet-stat">
                 <p class="label">This Month</p>
                 <p class="value">{{ month_data.month_trips }} trips</p>
-                <p class="value small">R{{ month_data.month_collected }}</p>
+                <p class="value small">{{ month_data.month_collected | rand }}</p>
                 <a href="{{ url_for('reports.download_monthly_report') }}">Download</a>
             </div>
         </div>
-        <p class="fleet-total">Total Target: R{{ taxis | sum(attribute='target') }}</p>
+        <p class="fleet-total">Total Target: {{ taxis | sum(attribute='target') | rand }}</p>
         <form class="statement-form" action="{{ url_for('reports.download_statement') }}" method="get">
             <p class="label">Statement</p>
             <label>From <input type="date" name="from" required></label>
@@ -322,6 +322,20 @@
         }
         return `${count} ${word}s`;
     }
+    function fmtRand(amount) {
+        const value = Number(amount) || 0;
+        const sign = value < 0 ? "-" : "";
+        const [whole, cents] = Math.abs(value).toFixed(2).split(".");
+        let withCommas = "";
+        for (let i = 0; i < whole.length; i++) {
+            withCommas += whole[i];
+            const digitsLeft = whole.length - 1 - i;
+            if (digitsLeft > 0 && digitsLeft % 3 == 0) {
+                withCommas += ",";
+            }
+        }
+        return `${sign}R${withCommas}.${cents}`;
+    }
 
         async function refreshDashboard() {
             try {
@@ -338,7 +352,7 @@
 
                     let serviceNotice;
                     if (taxi.next_service_km == null) {
-                        serviceNotice = `<div class="notice">Next service km not set</div>`;
+                        serviceNotice = `<div class="notice">${fmtRand(taxi.collected)} of ${fmtRand(taxi.target)} so far today</div>`;
                     } else {
                         const kmRemaining = taxi.next_service_km - taxi.current_km;
                         if (kmRemaining < 0) {
@@ -352,7 +366,7 @@
 
                     const targetNotice = taxi.collected >= taxi.target
                         ? `<div class="notice notice-ok">Target met</div>`
-                        : `<div class="notice">R${Math.round(taxi.collected)} of R${Math.round(taxi.target)} so far today</div>`;
+                        : `<div class="notice">${fmtRand(taxi.collected)} of ${fmtRand(taxi.target)} so far today</div>`;
 
                     const prdpNotice = taxi.prdp_warning
                         ? `<div class="notice notice-warn">${taxi.prdp_warning}</div>`
@@ -372,10 +386,10 @@
                         </div>
                         <hr>
                         <div class="stat-row"><span>Trips today</span><strong>${taxi.trips_today}</strong></div>
-                        <div class="stat-row"><span>Collected</span><strong>R${taxi.collected}</strong></div>
-                        <div class="stat-row"><span>Target</span><strong>R${taxi.target}</strong></div>
+                        <div class="stat-row"><span>Collected</span><strong>${fmtRand(taxi.collected)}</strong></div>
+                        <div class="stat-row"><span>Target</span><strong>${fmtRand(taxi.target)}</strong></div>
                         <div class="stat-row"><span>Week Trips</span><strong>${taxi.week_trips}</strong></div>
-                        <div class="stat-row"><span>Week collected</span><strong>R${taxi.week_collected}</strong></div>
+                        <div class="stat-row"><span>Week collected</span><strong>${fmtRand(taxi.week_collected)}</strong></div>
                         ${targetNotice}
                         ${serviceNotice}
                         ${prdpNotice}
@@ -397,7 +411,7 @@
                 });
 
                 document.getElementById('total-trips').textContent = plural(totalTrips, 'trip');
-                document.getElementById('total-collected').textContent = 'R' + totalCollected;
+                document.getElementById('total-collected').textContent = fmtRand(totalCollected);
             } catch (error) {
                 console.error('Dashboard refresh failed:', error.message);
             }

@@ -26,6 +26,7 @@ from blueprints.reports import reports_bp
 from blueprints.geofencing import geofencing_bp
 from blueprints.zones import zones_bp
 from setup_taxi_db import run_migrations
+from money import fmt_rand
 
 logging.basicConfig(
     level=logging.INFO,
@@ -44,6 +45,7 @@ load_dotenv()
 
 app = Flask(__name__)
 app.add_template_filter(plural)
+app.add_template_filter(fmt_rand, "rand")
 app.register_blueprint(auth_bp)
 app.register_blueprint(owner_bp)
 app.register_blueprint(marshall_bp)
