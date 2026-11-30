@@ -4,6 +4,7 @@ import sqlite3
 import datetime
 import logging
 from utils import get_db, login_required, owner_required, check_trial, taxi_should_be_working, prdp_expiring_soon
+from km_rules import km_problem, parse_km
 
 logger = logging.getLogger(__name__)
 owner_bp = Blueprint("owner", __name__)
@@ -181,35 +182,49 @@ def daily_target():
 @owner_required
 def update_km():
     taxi_id = request.form.get("taxi_id")
-    new_km = request.form.get("current_km")
+    km_text = request.form.get("current_km", "")
     manual_next_service = request.form.get("next_service_km", "").strip()
+    owner_id = session["user_id"]
 
-    if not taxi_id or not new_km:
-        flash("Taxi and KM reading required", "error")
+    if not taxi_id:
+        flash("Choose a taxi first.", "error")
         return redirect(url_for("owner.dashboard"))
 
-    new_km = int(new_km)
     conn = get_db()
     cursor = conn.cursor()
+    cursor.execute("SELECT current_km, next_service_km FROM taxis WHERE id = ? AND owner_id = ?",
+                   (taxi_id, owner_id))
+    taxi = cursor.fetchone()
+    if taxi is None:
+        conn.close()
+        flash("Taxi not found.", "error")
+        return redirect(url_for("owner.dashboard"))
+
+    current_km = taxi["current_km"] or None
+    problem = km_problem(current_km, km_text)
+    if problem:
+        conn.close()
+        flash(problem, "error")
+        return redirect(url_for("owner.dashboard"))
+
+    new_km = parse_km(km_text)
 
     if manual_next_service.isdigit():
         new_next_service = int(manual_next_service)
     else:
-        cursor.execute("SELECT next_service_km FROM taxis WHERE id = ?", (taxi_id,))
-        taxi = cursor.fetchone()
-        current_next_service = taxi["next_service_km"]
+        current_next_service = taxi["next_service_km"] or 0
         if current_next_service == 0 or new_km >= current_next_service:
             new_next_service = new_km + 10000
         else:
             new_next_service = current_next_service
 
-    cursor.execute("UPDATE taxis SET current_km = ?, next_service_km = ? WHERE id = ?",
-                   (new_km, new_next_service, taxi_id))
+    cursor.execute("UPDATE taxis SET current_km = ?, next_service_km = ? WHERE id = ? AND owner_id = ?",
+                   (new_km, new_next_service, taxi_id, owner_id))
     conn.commit()
     conn.close()
     flash("KM updated successfully", "success")
     return redirect(url_for("owner.dashboard"))
-
+   
 
 @owner_bp.route("/admin/taxis", methods=["GET"])
 @owner_required

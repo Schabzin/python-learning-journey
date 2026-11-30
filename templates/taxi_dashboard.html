@@ -177,6 +177,10 @@
         .notice-warn { background: #FDF3EA; color: #C85A00; }
         .notice-danger { background: #FDECEC; color: #B02020; }
         .notice-ok { background: #EAF7EC; color: #1B7A3D; }
+        .flash { border-radius: 6px; padding: 10px 14px; margin-bottom: 16px; font-size: 0.9rem; font-weight: 600; }
+        .flash-error { background: #FDECEC; color: #B02020; }
+        .flash-success { background: #EAF7EC; color: #1B7A3D; }
+
     </style>
 </head>
 <body>
@@ -199,6 +203,14 @@
                 <span class="nav-sep">|</span>
                 <a class="logout" href="{{ url_for('auth.logout') }}">Logout</a>
             </div>
+
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                   {% for category, message in messages %}
+                       <div class="flash flash-{{ category }}">{{ message }}</div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
         </div>
 
         {% if days_remaining <= 7 %}
