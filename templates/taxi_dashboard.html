@@ -181,6 +181,41 @@
         .flash-error { background: #FDECEC; color: #B02020; }
         .flash-success { background: #EAF7EC; color: #1B7A3D; }
 
+        .statement-form {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            align-items: flex-end;
+            margin-top: 18px;
+        }
+        .statement-form .label { width: 100%; margin: 0; }
+        .statement-form label {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            font-size: 0.85rem;
+            flex: 1 1 150px;
+        }
+        .statement-form input[type="date"] {
+            width: 100%;
+            box-sizing: border-box;
+            padding: 8px;
+            border: none;
+            border-radius: 6px;
+        }
+        .statement-form button {
+            padding: 9px 16px;
+            border: none;
+            border-radius: 6px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        @media (max-width: 480px) {
+            .statement-form { flex-direction: column; align-items: stretch; }
+            .statement-form label { flex: none; }
+            .taxi-card { width: 100%; }
+        }
+
     </style>
 </head>
 <body>
@@ -241,7 +276,9 @@
             <div class="stat-row"><span>Week Trips</span><strong>{{ taxi.week_trips }}</strong></div>
             <div class="stat-row"><span>Week collected</span><strong>{{ taxi.week_collected | rand }}</strong></div>
 
-            {% if taxi.collected >= taxi.target %}
+            {% if taxi.trips_today > 0 and not taxi.collected %}
+                <div class="notice">{{ taxi.trips_today | plural("trip") }} logged - no cash recorded yet</div>
+            {% elif taxi.collected >= taxi.target %}
                 <div class="notice notice-ok">Target met</div>
             {% else %}
                 <div class="notice">{{ taxi.collected | rand }} of {{ taxi.target | rand }} so far today</div>
@@ -293,13 +330,13 @@
             </div>
             <div class="fleet-stat">
                 <p class="label">This Week</p>
-                <p class="value">{{ week_data.week_trips }} trips</p>
+                <p class="value">{{ week_data.week_trips | plural("trip") }}</p>
                 <p class="value small">{{ week_data.week_collected | rand }}</p>
                 <a href="{{ url_for('reports.download_weekly_report') }}">Download</a>
             </div>
             <div class="fleet-stat">
                 <p class="label">This Month</p>
-                <p class="value">{{ month_data.month_trips }} trips</p>
+                <p class="value">{{ month_data.month_trips | plural("trip") }}</p>
                 <p class="value small">{{ month_data.month_collected | rand }}</p>
                 <a href="{{ url_for('reports.download_monthly_report') }}">Download</a>
             </div>
@@ -310,6 +347,7 @@
             <label>From <input type="date" name="from" required></label>
             <label>To <input type="date" name="to" required></label>
             <button type="submit">Download statement</button>
+        </form>
     </div>
 
     <script type="module">
@@ -364,9 +402,14 @@
                         }
                     }
 
-                    const targetNotice = taxi.collected >= taxi.target
-                        ? `<div class="notice notice-ok">Target met</div>`
-                        : `<div class="notice">${fmtRand(taxi.collected)} of ${fmtRand(taxi.target)} so far today</div>`;
+                    let targetNotice;
+                    if (taxi.trips_today > 0 && !taxi.collected) {
+                        targetNotice = `<div class="notice">${plural(taxi.trips_today, 'trip')} logged - no cash recorded yet</div>`;
+                    } else if (taxi.collected >= taxi.target) {
+                        targetNotice = `<div class="notice notice-ok">Target met</div>`;
+                    } else {
+                        targetNotice = `<div class="notice">${fmtRand(taxi.collected)} of ${fmtRand(taxi.target)} so far today</div>`;
+                    }
 
                     const prdpNotice = taxi.prdp_warning
                         ? `<div class="notice notice-warn">${taxi.prdp_warning}</div>`
