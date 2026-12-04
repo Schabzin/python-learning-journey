@@ -14,7 +14,7 @@ function leadsFrom(messages) {
             continue;
         }
         seen[msg.sender] = true;
-        leads.push({ sender: msg.sender, ref: parseRef(msg.text) });
+        leads.push({ sender: msg.sender, date: msg.date, ref: parseRef(msg.text) });
     }
     return { leads, followUps };
 }
