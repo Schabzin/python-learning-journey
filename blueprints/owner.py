@@ -5,6 +5,7 @@ import datetime
 import logging
 from utils import get_db, login_required, owner_required, check_trial, taxi_should_be_working, prdp_expiring_soon
 from km_rules import km_problem, parse_km
+from where_is import last_seen_words
 
 logger = logging.getLogger(__name__)
 owner_bp = Blueprint("owner", __name__)
@@ -17,7 +18,7 @@ def _build_taxi_list(cursor, owner_id, today, week_ago):
     script) -- one function, so the two can never quietly drift apart.
     """
     cursor.execute("""
-        SELECT t.id, t.plate, t.driver_name, t.status, t.current_km, t.next_service_km, t.prdp_expiry, t.weekend_letter,
+        SELECT t.id, t.plate, t.driver_name, t.status, t.current_km, t.next_service_km, t.prdp_expiry, t.weekend_letter, t.last_ping_at,
                 COUNT(tr.id) as trips_today,
                 COALESCE(dt.target_amount, 750) as target,
                 COALESCE(dt.collected_amount, 0) as collected
@@ -45,6 +46,7 @@ def _build_taxi_list(cursor, owner_id, today, week_ago):
         taxi["week_trips"] = taxi_week["week_trips"]
         taxi["week_collected"] = taxi_week["week_collected"]
         taxi["active_this_weekend"] = taxi_should_be_working(taxi.get("weekend_letter"))
+        taxi["last_seen"] = last_seen_words(taxi.pop("last_ping_at", None), datetime.datetime.now())
 
         if prdp_expiring_soon(taxi.get("prdp_expiry")):
             taxi["prdp_warning"] = f"PrDP expires {taxi['prdp_expiry']} - renew soon"

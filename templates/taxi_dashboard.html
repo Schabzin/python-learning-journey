@@ -291,11 +291,12 @@
                 {% if km_remaining < 0 %}
                     <div class="notice notice-danger">Service OVERDUE by {{ km_remaining|abs }}</div>
                 {% elif km_remaining <= 500 %}
-                    <div class="notice notice-danger">Sevice due soon &mdash; {{ km_remaining }} km left</div>
+                    <div class="notice notice-danger">Service due soon &mdash; {{ km_remaining }} km left</div>
                 {% else %}
                     <div class="notice notice-ok">Service due in {{ km_remaining }} km</div>
                 {% endif %}
             {% endif %}
+            <div class="notice">{{ taxi.last_seen }}</div>
 
             {% if taxi.prdp_warning %}
                 <div class="notice notice-warn">{{ taxi.prdp_warning }}</div>
