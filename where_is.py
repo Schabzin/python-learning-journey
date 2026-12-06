@@ -33,3 +33,8 @@ def last_seen_words(last_ping_at, now):
     if hours < 24:
         return "No signal for " + plural(hours, "hour")
     return "No signal for " + plural(hours // 24, "day")
+
+
+def signal_is_stale(last_ping_at, now):
+    mins = minutes_since(last_ping_at, now)
+    return mins is None or mins < 0 or mins >= STALE_AFTER_MIN

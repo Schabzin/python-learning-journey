@@ -296,7 +296,7 @@
                     <div class="notice notice-ok">Service due in {{ km_remaining }} km</div>
                 {% endif %}
             {% endif %}
-            <div class="notice">{{ taxi.last_seen }}</div>
+            <div class="notice {{ 'notice-warn' if taxi.signal_stale else 'notice-ok' }}">{{ taxi.last_seen }}</div>
 
             {% if taxi.prdp_warning %}
                 <div class="notice notice-warn">{{ taxi.prdp_warning }}</div>
@@ -402,6 +402,7 @@
                             serviceNotice = `<div class="notice notice-ok">Service due in ${kmRemaining} km</div>`;
                         }
                     }
+                    const lastSeenNotice = `<div class="notice ${taxi.signal_stale ? 'notice-warn' : 'notice-ok'}">${taxi.last_seen}</div>`;
 
                     let targetNotice;
                     if (taxi.trips_today > 0 && !taxi.collected) {
@@ -436,6 +437,7 @@
                         <div class="stat-row"><span>Week collected</span><strong>${fmtRand(taxi.week_collected)}</strong></div>
                         ${targetNotice}
                         ${serviceNotice}
+                        ${lastSeenNotice}
                         ${prdpNotice}
                         <form action="/api/target" method="POST">
                             <label>Update target</label>

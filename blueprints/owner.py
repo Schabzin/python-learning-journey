@@ -5,7 +5,7 @@ import datetime
 import logging
 from utils import get_db, login_required, owner_required, check_trial, taxi_should_be_working, prdp_expiring_soon
 from km_rules import km_problem, parse_km
-from where_is import last_seen_words
+from where_is import last_seen_words, signal_is_stale
 
 logger = logging.getLogger(__name__)
 owner_bp = Blueprint("owner", __name__)
@@ -46,7 +46,9 @@ def _build_taxi_list(cursor, owner_id, today, week_ago):
         taxi["week_trips"] = taxi_week["week_trips"]
         taxi["week_collected"] = taxi_week["week_collected"]
         taxi["active_this_weekend"] = taxi_should_be_working(taxi.get("weekend_letter"))
-        taxi["last_seen"] = last_seen_words(taxi.pop("last_ping_at", None), datetime.datetime.now())
+        raw_ping = taxi.pop("last_ping_at", None)
+        taxi["last_seen"] = last_seen_words(raw_ping, datetime.datetime.now())
+        taxi["signal_stale"] = signal_is_stale(raw_ping, datetime.datetime.now())
 
         if prdp_expiring_soon(taxi.get("prdp_expiry")):
             taxi["prdp_warning"] = f"PrDP expires {taxi['prdp_expiry']} - renew soon"
