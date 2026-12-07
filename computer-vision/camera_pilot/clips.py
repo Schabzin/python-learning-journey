@@ -1,4 +1,5 @@
 from datetime import datetime, timedelta
+import sys
 from pathlib import Path
 
 FOOTAGE = Path(r"C:\Users\Sechaba\Desktop\camera-pilot\raw-24-25-nov\DCIMB")
@@ -8,21 +9,23 @@ def camera_time(path):
     return datetime.fromtimestamp(path.stat().st_mtime)
 
 
-def list_clips(folder):
+def list_clips(folder, offset=OFFSET):
     clips = []
     for path in folder.glob("*.AVI"):
         camera = camera_time(path)
         clips.append({
             "name": path.name,
             "camera": camera,
-            "real": camera + OFFSET,
+            "real": camera + offset,
             "mb": path.stat().st_size / 1_000_000,
         })
     clips.sort(key=lambda clip: clip["real"])
     return clips
 
 if __name__ == "__main__":
-    clips = list_clips(FOOTAGE)
+    folder = Path(sys.argv[1] if len(sys.argv) > 1 else FOOTAGE)
+    offset = timedelta(seconds=int(sys.argv[2])) if len(sys.argv) > 2 else OFFSET
+    clips = list_clips(folder, offset)
     if not clips:
         print("No clips found in", FOOTAGE, "- check the FOOTAGE path.")
         raise SystemExit(1)
