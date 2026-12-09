@@ -40,6 +40,30 @@ def count_clicks(code):
     con.close()
     return n
 
+def clicks_by_code():
+    """Every codes's tap count from the tally book: {'FB1': 2, 'WA1': 1}."""
+    con = db()
+    rows = con.execute("SELECT code, COUNT(*) FROM clicks GROUP BY code").fetchall()
+    con.close()
+    return dict(rows)
+
+def report(clicks, bookings):
+    """One plain-words line per code: clicks, bookings, and what share booked."""
+    lines = []
+    for code in sorted(set(clicks) | set(bookings)):
+        c = clicks.get(code, 0)
+        b = bookings.get(code, 0)
+        c_word = "click" if c == 1 else "clicks"
+        b_word = "booking" if b == 1 else "bookings"
+        if c == 0:
+            rate = "no clicks recorded"
+        elif b > c:
+            rate = "more bookings than clicks - some came without the link"
+        else:
+            rate = f"{round(b * 100 / c)}% of clicks booked"
+        lines.append(f"{code}: {c} {c_word}, {b} {b_word}, {rate}")
+    return lines
+
 
 @app.route("/go/<code>")
 def go(code):
@@ -48,3 +72,4 @@ def go(code):
         abort(404)
     log_click(code)
     return redirect(LINKS[code], code=302)
+
