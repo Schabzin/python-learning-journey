@@ -9,6 +9,7 @@ LINKS = {
     "FB1": "https://schabzin.github.io/store-sample/?utm_source=facebook&utm_campaign=december",
     "TT1": "https://schabzin.github.io/store-sample/?utm_source=tiktok&utm_campaign=december",
     "WA1": "https://schabzin.github.io/store-sample/?utm_source=whatsapp&utm_campaign=december",
+    "P5": "https://schabzin.github.io/store-sample/?utm_source=poster&utm_campaign=december",
 }
 
 def clean(code):

@@ -13,4 +13,6 @@ isinkwa-sample/
 *.db.*
 *.sqlite
 creative-lab/day150/itumeleng.html
+qr_*.png
+card_*.png
  
