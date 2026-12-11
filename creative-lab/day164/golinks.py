@@ -1,6 +1,6 @@
 import sqlite3
 from datetime import datetime, timezone
-from flask import Flask, redirect, abort
+from flask import Flask, redirect, abort, request, render_template_string, url_for
 
 app = Flask(__name__)
 app.config["DB"] = "clicks.db"
@@ -24,6 +24,8 @@ def db():
                 "id INTEGER PRIMARY KEY, "
                 "code TEXT NOT NULL, "
                 "at TEXT not null)")
+    con.execute("CREATE TABLE IF NOT EXISTS sales ("
+                "id INTEGER PRIMARY KEY, code TEXT NOT NULL, at TEXT NOT NULL)")
     return con
 
 
@@ -66,6 +68,32 @@ def report(clicks, bookings):
     return lines
 
 
+def log_sale(code):
+    at = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    con = db()
+    with con:
+        con.execute("INSERT INTO sales (code, at) VALUES (?, ?)", (code, at))
+    con.close()
+
+def sales_by_code():
+    con = db()
+    rows = con.execute("SELECT code, COUNT(*) FROM sales GROUP BY code").fetchall()
+    con.close()
+    return dict(rows)
+
+TILL_PAGE = """<!doctype html>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Till tally</title>
+<h1>Which code did the customer say?</h1>
+{% if saved %}<p>Saved: {{ saved }}</p>{% endif %}
+{% for code in codes %}
+<form method="post" action="/till/{{ code }}">
+   <button>{{ code }}</button>
+</form>
+{% endfor %}
+"""
+
+
 @app.route("/go/<code>")
 def go(code):
     code = clean(code)
@@ -73,4 +101,16 @@ def go(code):
         abort(404)
     log_click(code)
     return redirect(LINKS[code], code=302)
+
+@app.route("/till")
+def till():
+    return render_template_string(TILL_PAGE, codes=sorted(LINKS), saved=request.args.get("saved"))
+
+@app.route("/till/<code>", methods=["POST"])
+def till_sale(code):
+    code = clean(code)
+    if code is None or code not in LINKS:
+        abort(404)
+    log_sale(code)
+    return redirect(url_for("till", saved=code))
 

@@ -1,4 +1,4 @@
-from golinks import app, clean, count_clicks
+from golinks import app, clean, count_clicks, sales_by_code
 
 
 def client(tmp_path):
@@ -37,4 +37,20 @@ def test_known_clicks_are_logged(tmp_path):
 def test_unknown_code_is_not_logged(tmp_path):
     client(tmp_path).get("/go/XX9")
     assert count_clicks("XX9") == 0
+
+def test_till_tap_saves_one_sale(tmp_path):
+    r = client(tmp_path).post("/till/P5")
+    assert r.status_code == 302
+    assert r.headers["Location"].endswith("/till?saved=P5")
+    assert sales_by_code() == {"P5": 1}
+
+def test_till_cannot_sell_with_get(tmp_path):
+    r = client(tmp_path).get("/till/P5")
+    assert r.status_code == 405
+    assert sales_by_code() == {}
+
+def test_till_refuses_unknown_code(tmp_path):
+    r = client(tmp_path).post("/till/XX9")
+    assert r.status_code == 404
+    assert sales_by_code() == {}
     
