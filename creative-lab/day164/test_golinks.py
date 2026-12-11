@@ -53,4 +53,11 @@ def test_till_refuses_unknown_code(tmp_path):
     r = client(tmp_path).post("/till/XX9")
     assert r.status_code == 404
     assert sales_by_code() == {}
+
+def test_report_page_uses_real_clicks_and_sales(tmp_path):
+    c = client(tmp_path)
+    c.get("/go/P5")
+    c.post("/till/P5")
+    page = c.get("/report").get_data(as_text=True)
+    assert "P5: 1 click, 1 booking, 100% of clicks booked" in page
     

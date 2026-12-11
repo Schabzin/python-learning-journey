@@ -84,6 +84,10 @@ def sales_by_code():
 TILL_PAGE = """<!doctype html>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Till tally</title>
+<style>
+  body { font-family: sans-serif; margin: 16px; }
+  button { width: 100%; font-size: 2rem; padding: 18px; margin: 8px 0; }
+</style>
 <h1>Which code did the customer say?</h1>
 {% if saved %}<p>Saved: {{ saved }}</p>{% endif %}
 {% for code in codes %}
@@ -91,6 +95,15 @@ TILL_PAGE = """<!doctype html>
    <button>{{ code }}</button>
 </form>
 {% endfor %}
+"""
+
+REPORT_PAGE = """<!doctype html>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Which advert works</title>
+<h1>Which advert brought people</h1>
+<ul>
+{% for line in lines %}<li>{{ line }}</li>{% endfor %}
+</ul>
 """
 
 
@@ -113,4 +126,9 @@ def till_sale(code):
         abort(404)
     log_sale(code)
     return redirect(url_for("till", saved=code))
+
+@app.route("/report")
+def report_page():
+    lines = report(clicks_by_code(), sales_by_code())
+    return render_template_string(REPORT_PAGE, lines=lines)
 
