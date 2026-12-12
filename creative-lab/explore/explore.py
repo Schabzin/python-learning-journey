@@ -1,5 +1,5 @@
 import sqlite3
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 from urllib.parse import quote
 from flask import Flask, render_template_string, abort, redirect, url_for
 
@@ -22,6 +22,7 @@ PLACES = {
 
 PREFIX = {"lounge": "LNG", "carwash": "CAR", "bnb": "BNB"}
 SOURCES = {"WA": "whatsapp", "FB": "facebook", "QR": "poster"}
+SOURCE_WORDS = {"whatsapp": "WhatsApp", "facebook": "Facebook", "poster": "posters"}
 
 CODES = {}
 for place, p in PREFIX.items():
@@ -94,3 +95,58 @@ def go(code):
     log_visit(code)
     place = CODES[code][0]
     return redirect(url_for("home") + "#" + place)
+
+
+def visits_by_place_source(days=7):
+    since = (datetime.now(timezone.utc) - timedelta(days=days)).isoformat()
+    con = db()
+    rows = con.execute("SELECT place, source, COUNT(*) FROM visits "
+                       "WHERE at >= ? GROUP BY place, source", (since,)).fetchall()
+    con.close()
+    counts = {}
+    for place, source, n in rows:
+        if place not in counts:
+            counts[place] = {}
+        counts[place][source] = n
+    return counts
+
+
+def report_lines(counts):
+    lines = []
+    for place, info in PLACES.items():
+        by_source = counts.get(place, {})
+        total = sum(by_source.values())
+        if total == 0:
+            lines.append(f"{info['name']}: no visits yet")
+            continue
+        word = "visit" if total == 1 else "visits"
+        parts = []
+        for source in SOURCES.values():
+            n = by_source.get(source, 0)
+            if n > 0:
+                parts.append(f"{n} from {SOURCE_WORDS[source]}")
+        lines.append(f"{info['name']}: {total} {word} - " + ", ".join(parts))
+    return lines
+
+
+REPORT_PAGE = """<!doctype html>
+<html><head>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+body { font-family: sans-serif; margin: 16px; background: #FBF6EE; color: 1#B3A5C; }
+li { background: white; border-radius: 8px; padding: 12px; margin: 8px 0; list-style: none; }
+ul { padding: 0; }
+li { font-size: 1.1rem; }
+</style></head><body>
+<h1>Visits - last 7 days</h1>
+<p>SAMPLE by Separaka - fictional places.</p>
+<ul>
+{% for line in lines %}<li>{{ line }}</li>
+{% endfor %}</ul>
+</body></html>"""
+
+@app.route("/report")
+def report():
+    lines = report_lines(visits_by_place_source())
+    return render_template_string(REPORT_PAGE, lines=lines)
+                               
