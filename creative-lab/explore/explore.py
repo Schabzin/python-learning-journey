@@ -1,7 +1,10 @@
+import sqlite3
+from datetime import datetime, timezone
 from urllib.parse import quote
-from flask import Flask, render_template_string
+from flask import Flask, render_template_string, abort, redirect, url_for
 
 app = Flask(__name__)
+app.config["DB"] = "explore.db"
 
 DEMO_WA = "27732239762"
 
@@ -16,6 +19,15 @@ PLACES = {
             "area": "Vanderbijlpark", "hours": "Check-in from 14:00",
             "line": "4 rooms, breakfast included, 10 min from the river."},
 }
+
+PREFIX = {"lounge": "LNG", "carwash": "CAR", "bnb": "BNB"}
+SOURCES = {"WA": "whatsapp", "FB": "facebook", "QR": "poster"}
+
+CODES = {}
+for place, p in PREFIX.items():
+    for s, source in SOURCES.items():
+        CODES[f"{p}-{s}"] = (place, source)
+
 
 PAGE = """<!doctype html>
 <html><head>
@@ -49,3 +61,36 @@ def wa_link(place):
 def home():
     cards = [(key, p, wa_link(p)) for key, p in PLACES.items()]
     return render_template_string(PAGE, cards=cards)
+
+
+def db():
+    con = sqlite3.connect(app.config["DB"])
+    con.execute("CREATE TABLE IF NOT EXISTS visits ("
+                "id INTEGER PRIMARY KEY, code TEXT, place TEXT, source TEXT, at TEXT)")
+    return con
+
+
+def log_visit(code):
+    place, source = CODES[code]
+    con = db()
+    with con:
+        con.execute("INSERT INTO visits (code, place, source, at) VALUES (?, ?, ?, ?)",
+                    (code, place, source, datetime.now(timezone.utc).isoformat()))
+    con.close()
+
+
+def count_visits(place):
+    con = db()
+    n = con.execute("SELECT COUNT(*) FROM visits WHERE place = ?", (place,)).fetchone()[0]
+    con.close()
+    return n
+
+
+@app.route("/go/<code>")
+def go(code):
+    code = code.strip().upper()
+    if code not in CODES:
+        abort(404)
+    log_visit(code)
+    place = CODES[code][0]
+    return redirect(url_for("home") + "#" + place)
