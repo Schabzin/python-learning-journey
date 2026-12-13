@@ -1,6 +1,7 @@
 import sys
 from datetime import datetime, timedelta
 from srt_index import build_index
+from lens_a import build_index_a
 
 BEFORE = timedelta(minutes=10)
 AFTER = timedelta(minutes=5)
@@ -43,10 +44,17 @@ def match(rows, sheet):
 if __name__ == "__main__":
     rows = []
     for folder in sys.argv[1:]:
-        rows = rows + build_index(folder)
+        rows = rows + build_index(folder) + build_index_a(folder)
     for start, end, paying, hits in match(rows, SHEET):
-        if hits:
-            found = f"{len(hits)} clips, {hits[0]['clip']} -> {hits[-1]['clip']}"
+        by_lens = {}
+        first = {}
+        for h in hits:
+            lens = h["lens"]
+            by_lens[lens] = by_lens.get(lens, 0) + 1
+            if lens not in first:
+                first[lens] = h["clip"]
+        if by_lens:
+            found = ", ".join(f"{lens} {n} clips from {first[lens]}" for lens, n in sorted(by_lens.items()))
         else:
             found = "NO FOOTAGE"
         print(start.strftime("%a %d %b %H:%M"), "->", end.strftime("%H:%M"),
