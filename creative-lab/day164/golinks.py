@@ -51,21 +51,23 @@ def clicks_by_code():
     return dict(rows)
 
 def report(clicks, bookings):
-    """One plain-words line per code: clicks, bookings, and what share booked."""
+    """One plain-words line per code: buyers at the till, and clicks if the code was a link."""
     lines = []
     for code in sorted(set(clicks) | set(bookings)):
         c = clicks.get(code, 0)
         b = bookings.get(code, 0)
         c_word = "click" if c == 1 else "clicks"
-        b_word = "booking" if b == 1 else "bookings"
-        if c == 0:
-            rate = "no clicks recorded"
-        elif b > c:
-            rate = "more bookings than clicks - some came without the link"
+        b_word = "buyer" if b == 1 else "buyers"             
+        if c == 0:                                           
+            lines.append(f"{code}: {b} {b_word} at the till")
+            continue                                         
+        if b > c:
+            rate = "more buyers than clicks - some came without the link"
         else:
-            rate = f"{round(b * 100 / c)}% of clicks booked"
+            rate = f"{round(b * 100 / c)}% of clicks bought"
         lines.append(f"{code}: {c} {c_word}, {b} {b_word}, {rate}")
     return lines
+
 
 
 def log_sale(code):
