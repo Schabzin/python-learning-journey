@@ -58,7 +58,7 @@ def test_second_ready_tap_keeps_the_first_time(client):
 def test_board_shows_numbers_but_never_names(client):
     add_order("Thabo", "", "2 kotas", 5000, "walk-in")
     page = client.get("/board")
-    assert b">1</p>" in page.data
+    assert b">1</span>" in page.data
     assert b"Thabo" not in page.data
 
 

@@ -126,9 +126,6 @@ def rand(cents):
     return f"R{cents // 100:,}.{cents % 100:02d}"
     
     
-    
-    
-
 
 STAFF = """<!doctype html><meta name="viewport" content="width=device-width">
 <title>Blue Gate Grill - staff</title>
@@ -191,9 +188,9 @@ BOARD = """<!doctype html><meta http-equiv="refresh" content="5">
 <title>Blue Gate Grill - board</title>
 <body style="font-family:Arial; background:#1B3A5C; color:white; margin:0; display:flex; text-align:center">
 <div style="width:50%"><h1 style="font-size:5vw">Preparing</h1>
-{% for o in orders if o["status"] == "preparing" %}<p style="font-size:8vw; margin:0">{{ o["no"] }}</p>{% endfor %}</div>
+{% for o in orders if o["status"] == "preparing" %}<span style="font-size:7vw; margin:0 2vw; display:inline-block">{{ o["no"] }}</span>{% endfor %}</div>
 <div style="width:50%; min-height:100vh; background:#E8742A; color:#1B1B1B"><h1 style="font-size:5vw">Collect now</h1>
-{% for o in orders if o["status"] == "ready" %}<p style="font-size:12vw; margin:0"><b>{{ o["no"] }}</b></p>{% endfor %}</div>"""
+{% for o in orders if o["status"] == "ready" %}<span style="font-size:9vw; margin:0 2vw; display:inline-block"><b>{{ o["no"] }}</b></span>{% endfor %}</div>"""
 
 
 @app.route("/board")
