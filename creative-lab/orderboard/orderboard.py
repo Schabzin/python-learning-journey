@@ -22,7 +22,8 @@ def db():
         status TEXT NOT NULL DEFAULT 'preparing',
         created_at TEXT NOT NULL,
         ready_at TEXT,
-        notified_at TEXT)""")
+        notified_at TEXT,
+        collected_at TEXT)""")
     return conn
 
 
@@ -99,6 +100,32 @@ def mark_notified(no):
     row = conn.execute("SELECT * FROM orders WHERE no = ?", (no,)).fetchone()
     conn.close()
     return row
+
+
+def mark_collected(no):
+    now = datetime.now(timezone.utc).isoformat()
+    conn = db()
+    conn.execute(
+        "UPDATE orders SET status = 'collected', collected_at = ? WHERE no = ? AND status = 'ready'",
+        (now, no))
+    conn.commit()
+    conn.close()
+
+
+def today_total(status):
+    conn = db()
+    cents = conn.execute(
+        """SELECT COALESCE(SUM(amount_cents), 0) FROM orders
+           WHERE status = ? AND date(created_at, '+2 hours') = date('now', '+2 hours')""",
+        (status,)).fetchone()[0]
+    conn.close()
+    return cents
+
+
+def rand(cents):
+    return f"R{cents // 100:,}.{cents % 100:02d}"
+    
+    
     
     
 
@@ -122,8 +149,9 @@ STAFF = """<!doctype html><meta name="viewport" content="width=device-width">
   ({{ o["source"] }}) - {{ o["status"] }}</p>
   {% if o["status"] == "preparing" %}
   <form method="post" action="/ready/{{ o["no"] }}"><button>Ready</button></form>
-  {% elif o["phone"] %}
-  <form method="post" action="/tell/{{ o["no"] }}" target="_blank"><button>Tell on WhatsApp</button></form>
+  {% else %}
+  {% if o["phone"] %}<form method="post" action="/tell/{{ o["no"] }}" target="_blank"><button>Tell on WhatsApp</button></form>{% endif %}
+  <form method="post" action="/collected/{{ o["no"] }}"><button>Collected</button></form>
   {% endif %}
 {% else %}<p>No open orders.</p>{% endfor %}"""
 
@@ -171,5 +199,26 @@ BOARD = """<!doctype html><meta http-equiv="refresh" content="5">
 @app.route("/board")
 def board():
     return render_template_string(BOARD, orders=open_orders())
+
+
+@app.route("/collected/<int:no>", methods=["POST"])
+def collected(no):
+    mark_collected(no)
+    return redirect("/")
+
+
+OWNER = """<!doctype html><meta name="viewport" content="width=device-width">
+<title>Blue Gate Grill - today</title>
+<body style="font-family:Arial; background:#FBF6EE; color:#1B3A5C; max-width:600px; margin:20px auto">
+<h1>Today at Blue Gate Grill<h1>
+<p style="font-size:1.4em">Money in (collected): <b>{{ money_in }}</b></p>
+<p style="font-size:1.4em; color:#B00020">Cooked, not collected: <b>{{ waiting }}</b><br>
+<small>Food that is made, but not paid for yet.</small></p>"""
+
+
+@app.route("/owner")
+def owner():
+    return render_template_string(OWNER, money_in=rand(today_total("collected")),
+                                  waiting=rand(today_total("ready")))
     
     

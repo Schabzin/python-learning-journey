@@ -1,5 +1,5 @@
 import pytest
-from orderboard import add_order, app, mark_notified, mark_ready, open_orders, to_cents, to_whatsapp
+from orderboard import add_order, app, mark_collected, mark_notified, mark_ready, open_orders, rand, today_total, to_cents, to_whatsapp
 
 
 @pytest.fixture
@@ -70,3 +70,20 @@ def test_tell_only_after_ready_and_saves_the_time(client):
     page = client.post(f"/tell/{no}")
     assert page.headers["Location"].startswith("https://wa.me/27731234567?text=Hello%20Lerato")
     assert open_orders()[0]["notified_at"] is not None
+
+
+def test_collected_only_after_ready_and_counts_as_money(client):
+    no = add_order("Thabo", "", "2 kotas", 5000, "walk-in")
+    mark_collected(no)
+    assert open_orders()[0]["status"] == "preparing"
+    mark_ready(no)
+    mark_collected(no)
+    assert open_orders() == []
+    assert today_total("collected") == 5000
+
+
+def test_owner_sees_food_cooked_but_not_collected(client):
+    no = add_order("Lerato", "", "ribs", 12075, "whatsapp")
+    mark_ready(no)
+    assert rand(12075) == "R120.75"
+    assert b"R120.75" in client.get("/owner").data
