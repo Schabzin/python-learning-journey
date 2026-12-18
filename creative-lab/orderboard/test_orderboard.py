@@ -1,5 +1,5 @@
 import pytest
-from orderboard import add_order, app,mark_ready, open_orders, to_cents, to_whatsapp
+from orderboard import add_order, app, mark_notified, mark_ready, open_orders, to_cents, to_whatsapp
 
 
 @pytest.fixture
@@ -60,3 +60,13 @@ def test_board_shows_numbers_but_never_names(client):
     page = client.get("/board")
     assert b">1</p>" in page.data
     assert b"Thabo" not in page.data
+
+
+def test_tell_only_after_ready_and_saves_the_time(client):
+    no = add_order("Lerato", "073 123 4567", "ribs", 12000, "whatsapp")
+    client.post(f"/tell/{no}")
+    assert open_orders()[0]["notified_at"] is None
+    mark_ready(no)
+    page = client.post(f"/tell/{no}")
+    assert page.headers["Location"].startswith("https://wa.me/27731234567?text=Hello%20Lerato")
+    assert open_orders()[0]["notified_at"] is not None

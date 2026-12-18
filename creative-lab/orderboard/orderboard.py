@@ -93,7 +93,7 @@ def mark_notified(no):
     now = datetime.now(timezone.utc).isoformat()
     conn = db()
     conn.execute(
-        "UPDATE orders SET notified_at = ? WHERE no = ? AND notified_at IS NULL",
+        "UPDATE orders SET notified_at = ? WHERE no = ? AND status = 'ready' AND notified_at IS NULL",
         (now, no))
     conn.commit()
     row = conn.execute("SELECT * FROM orders WHERE no = ?", (no,)).fetchone()
@@ -120,9 +120,11 @@ STAFF = """<!doctype html><meta name="viewport" content="width=device-width">
 <h2>Open orders</h2>
 {% for o in orders %}<p><b>#{{ o["no"] }}</b> {{ o["name"] }}: {{ o["items"] }}
   ({{ o["source"] }}) - {{ o["status"] }}</p>
-{% if o["status"] == "preparing" %}
-<form method="post" action="/ready/{{ o["no"] }}"><button>Ready</button></form>
-{% endif %}
+  {% if o["status"] == "preparing" %}
+  <form method="post" action="/ready/{{ o["no"] }}"><button>Ready</button></form>
+  {% elif o["phone"] %}
+  <form method="post" action="/tell/{{ o["no"] }}" target="_blank"><button>Tell on WhatsApp</button></form>
+  {% endif %}
 {% else %}<p>No open orders.</p>{% endfor %}"""
 
 
@@ -146,6 +148,15 @@ def staff():
 def ready(no):
     mark_ready(no)
     return redirect("/")
+
+
+@app.route("/tell/<int:no>", methods=["POST"])
+def tell(no):
+    row = mark_notified(no)
+    if row is None or row["phone"] is None or row["status"] != "ready":
+        return redirect("/")
+    text = f"Hello {row['name']}, order #{no} is ready for collection at Blue Gate Grill."
+    return redirect(f"https://wa.me/{row['phone']}?text={quote(text)}")
 
 
 BOARD = """<!doctype html><meta http-equiv="refresh" content="5">
